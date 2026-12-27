@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>משחק זוגי אנונימי</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181c26;
+      --surface-2: #222736;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f5f9;
+      --muted: #9aa3b2;
+      --accent: #f43f5e;
+      --accent-soft: rgba(244, 63, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --danger: #ef4444;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1d2233 0%, var(--bg) 60%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px 36px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      text-align: center;
+      padding: 6px 0;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -0.3px;
+    }
+
+    .header p {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    .hidden { display: none !important; }
+
+    .banner {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .banner.warn { background: var(--amber-soft); border: 1px solid rgba(245, 158, 11, 0.35); color: #fde68a; }
+    .banner.error { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #fecaca; }
+    .banner.info { background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.35); color: #bfdbfe; }
+
+    button {
+      font-family: inherit;
+      border: none;
+      border-radius: 13px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease, background 0.15s ease;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      border: none;
+      color: #fff;
+      font-size: 16px;
+      padding: 14px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13.5px;
+      padding: 10px 12px;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+      font-size: 13.5px;
+      padding: 10px 12px;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .divider::before, .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .join-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input {
+      flex: 1;
+      background: #10131c;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 14px;
+      color: var(--text);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-align: center;
+      text-transform: uppercase;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    input::placeholder { letter-spacing: 0; font-weight: 400; font-size: 14px; color: var(--muted); }
+
+    .status-line {
+      margin: 12px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 18px;
+    }
+
+    /* Top Room Bar */
+    .room-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .pill.clickable { cursor: pointer; }
+    .pill.clickable:hover { border-color: rgba(255,255,255,0.25); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+    .dot.online { background: var(--green); }
+    .dot.pulse { animation: pulse 1.5s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #10131c;
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 10px;
+      font-size: 14px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 10px;
+    }
+
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    /* Progress */
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      background: #10131c;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f43f5e, #fb7185);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Card Box */
+    .prompt-card {
+      background: linear-gradient(160deg, #212738 0%, #171b27 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 20px;
+      min-height: 205px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      animation: fadeIn 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .category-tag {
+      align-self: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fda4af;
+      background: var(--accent-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .prompt-card h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      line-height: 1.3;
+    }
+
+    .prompt-card p {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+
+    .prev-vote-note {
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Vote buttons */
+    .vote-row {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1fr;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .vote-no { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; }
+    .vote-maybe { background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.35); color: #fde68a; }
+    .vote-yes { background: var(--green-soft); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+
+    .vote-btn.selected {
+      outline: 2px solid #fff;
+      outline-offset: 1px;
+    }
+
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* Matches list */
+    .match-group-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 16px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .match-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 14px;
+      margin-bottom: 8px;
+    }
+
+    .match-item.strong {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), var(--surface-2));
+    }
+
+    .match-item.soft {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), var(--surface-2));
+    }
+
+    .match-item h4 { margin: 0 0 4px; font-size: 16px; }
+    .match-item p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 12px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .footer-actions button { flex: 1; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0b0d13;
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      z-index: 99;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>חדר זוגי אנונימי</h1>
+      <p>בוחרים בנפרד — רואים רק את מה ששניכם רוצים</p>
+    </div>
+
+    <div id="envWarning" class="banner error hidden"></div>
+
+    <!-- LOBBY -->
+    <div id="lobby" class="panel">
+      <div id="inviteBanner" class="banner info hidden"></div>
+
+      <button id="createBtn" class="btn-primary" disabled>צור חדר חדש</button>
+
+      <div class="divider">או הצטרף עם קוד קיים</div>
+
+      <div class="join-row">
+        <input id="codeInput" placeholder="קוד 6 תווים" maxlength="6" autocomplete="off" />
+        <button id="joinBtn" disabled>הצטרף</button>
+      </div>
+
+      <p id="status" class="status-line">מתחבר באופן אנונימי...</p>
+    </div>
+
+    <!-- GAME -->
+    <div id="game" class="panel hidden">
+      <div class="room-bar">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <span id="copyCodePill" class="pill clickable" title="לחץ להעתקת הקוד">
+            חדר: <strong id="roomCodeView"></strong> 📋
+          </span>
+          <button id="shareBtn" class="pill clickable" style="color:var(--text);">שתף קישור</button>
+        </div>
+        <span class="pill">
+          <span id="partnerDot" class="dot pulse"></span>
+          <span id="partnerStatusText">ממתין לשותף/ה</span>
+        </span>
+      </div>
+
+      <div class="tabs">
+        <button id="tabCards" class="tab-btn active">קלפים</button>
+        <button id="tabMatches" class="tab-btn">
+          התאמות <span id="matchBadge" class="badge hidden">0</span>
+        </button>
+      </div>
+
+      <!-- CARDS VIEW -->
+      <div id="cardsView">
+        <div class="progress-wrap">
+          <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+          <span id="progressText">0 / 0</span>
+        </div>
+
+        <div id="cardStage">
+          <div id="promptCard" class="prompt-card">
+            <span id="cardCategory" class="category-tag"></span>
+            <h2 id="cardTitle"></h2>
+            <p id="cardDesc"></p>
+            <div id="prevVoteNote" class="prev-vote-note hidden"></div>
+          </div>
+
+          <div class="vote-row">
+            <button class="vote-btn vote-no" data-vote="no">לא ✕</button>
+            <button class="vote-btn vote-maybe" data-vote="maybe">לדבר על זה 💬</button>
+            <button class="vote-btn vote-yes" data-vote="yes">כן 🔥</button>
+          </div>
+
+          <div class="nav-row">
+            <button id="backBtn" class="btn-ghost" disabled>← לקלף הקודם</button>
+            <button id="nextBtn" class="btn-ghost hidden">לקלף הבא →</button>
+          </div>
+        </div>
+
+        <div id="doneStage" class="empty-state hidden">
+          <h3 style="margin:0 0 8px; color:var(--text);">סיימת לענות על כל הקלפים!</h3>
+          <p style="margin:0 0 16px;">אפשר לעבור למסך ההתאמות או לחזור לשנות תשובות.</p>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button id="goMatchesBtn" class="btn-primary">צפה בהתאמות שלנו</button>
+            <button id="reviewBtn" class="btn-ghost">עבור שוב על התשובות שלי</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MATCHES VIEW -->
+      <div id="matchesView" class="hidden">
+        <div class="banner info" style="margin-bottom:12px;">
+          מוצגים כאן רק קלפים ששניכם בחרתם בהם "כן" או "לדבר על זה". תשובות "לא" נשארות חסויות.
+        </div>
+
+        <div id="rulesBlockedNotice" class="banner warn hidden">
+          התשובות שלך נשמרות, אבל חוקי האבטחה ב-Firebase עדיין חוסמים קריאה של הצד השני. עדכן את חוקי האבטחה לפי ההוראות כדי שההתאמות יופיעו כאן אוטומטית.
+        </div>
+
+        <div id="partnerProgress" class="status-line" style="margin:0 0 10px;"></div>
+        <div id="matchesList"></div>
+      </div>
+
+      <div class="footer-actions">
+        <button id="leaveBtn" class="btn-ghost">יציאה ללובי</button>
+        <button id="deleteRoomBtn" class="btn-danger">מחק חדר לצמיתות</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, getDocs, writeBatch, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCNpWgZ0kYODQhLF_rSSSa34yy7uZhhbeI",
+      authDomain: "couple-game-9f1b8.firebaseapp.com",
+      projectId: "couple-game-9f1b8",
+      storageBucket: "couple-game-9f1b8.firebasestorage.app",
+      messagingSenderId: "230358581523",
+      appId: "1:230358581523:web:e5d4e6e28f38821a15dae6"
+    };
+
+    const CARDS = [
+      { id: "c1", category: "תקשורת", title: "שיחה על דרינק", desc: "לדבר בפתיחות על פנטזיות בלי שום כוונה לפעול באותו ערב." },
+      { id: "c2", category: "גבולות", title: "מילת ביטחון", desc: "להגדיר מילה שעוצרת הכל מיד בלי ויכוח או הסברים." },
+      { id: "c3", category: "אווירה", title: "ערב בלי מסכים", desc: "ערב שלם שמוקדש רק לשנינו, בלי טלפונים, חדשות או הסחות דעת." },
+      { id: "c4", category: "תקשורת", title: "זיכרון אהוב", desc: "לשתף אחד את השני ברגע אינטימי זכור במיוחד ולספר מה עשה אותו טוב." },
+      { id: "c5", category: "גבולות", title: "קווים אדומים ברורים", desc: "להגדיר מראש דברים שהם מחוץ לתחום לחלוטין כדי להרגיש ביטחון מלא." },
+      { id: "c6", category: "פנטזיות", title: "פנטזיה בכתב", desc: "לכתוב פנטזיה קצרה ולשלוח בהודעה במהלך היום בלי מחויבות לממש." },
+      { id: "c7", category: "אווירה", title: "לילה מחוץ לבית", desc: "לשבור שגרה ללילה אחד במלון או צימר שמוקדש רק לשנינו." },
+      { id: "c8", category: "פנטזיות", title: "משחק תפקידים קליל", desc: "להמציא תרחיש או דמויות חדשות לערב אחד עם תכנון משותף מראש." },
+      { id: "c9", category: "הרפתקה", title: "קפה עם זוג", desc: "להיפגש לקפה ניטרלי עם זוג נוסף רק כדי לבדוק כימיה." },
+      { id: "c10", category: "תקשורת", title: "שיחת סיכום יום אחרי", desc: "לשבת בנחת אחרי חוויה חדשה ולדבר בכנות על מה היה כיף ומה פחות." }
+    ];
+
+    const VOTE_LABELS = { no: "לא", maybe: "לדבר על זה", yes: "כן" };
+    const SESSION_KEY = "couple_game_room_id";
+
+    // DOM refs
+    const envWarningEl = document.getElementById("envWarning");
+    const inviteBannerEl = document.getElementById("inviteBanner");
+    const statusEl = document.getElementById("status");
+    const lobbyEl = document.getElementById("lobby");
+    const gameEl = document.getElementById("game");
+    const createBtn = document.getElementById("createBtn");
+    const joinBtn = document.getElementById("joinBtn");
+    const codeInput = document.getElementById("codeInput");
+    const toastEl = document.getElementById("toast");
+
+    // App state
+    let auth = null;
+    let db = null;
+    let uid = null;
+    let roomId = null;
+    let seat = null;
+    let cardIndex = 0;
+    let initialIndexSet = false;
+    let myVotes = {};
+    let partnerVotes = {};
+    let partnerReadBlocked = false;
+    let isSavingVote = false;
+
+    let unsubRoom = null;
+    let unsubMyVotes = null;
+    let unsubPartnerVotes = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2400);
+    }
+
+    function showEnvError(msg) {
+      envWarningEl.textContent = msg;
+      envWarningEl.classList.remove("hidden");
+    }
+
+    function genCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+    }
+
+    function cleanupListeners() {
+      if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+      if (unsubMyVotes) { unsubMyVotes(); unsubMyVotes = null; }
+      if (unsubPartnerVotes) { unsubPartnerVotes(); unsubPartnerVotes = null; }
+    }
+
+    function resetToLobby(message = "") {
+      cleanupListeners();
+      sessionStorage.removeItem(SESSION_KEY);
+      roomId = null;
+      seat = null;
+      cardIndex = 0;
+      initialIndexSet = false;
+      myVotes = {};
+      partnerVotes = {};
+      partnerReadBlocked = false;
+      gameEl.classList.add("hidden");
+      lobbyEl.classList.remove("hidden");
+      if (message) statusEl.textContent = message;
+    }
+
+    // Tabs
+    function switchTab(tabName) {
+      const isCards = tabName === "cards";
+      document.getElementById("tabCards").classList.toggle("active", isCards);
+      document.getElementById("tabMatches").classList.toggle("active", !isCards);
+      document.getElementById("cardsView").classList.toggle("hidden", !isCards);
+      document.getElementById("matchesView").classList.toggle("hidden", isCards);
+      if (!isCards) renderMatches();
+    }
+
+    document.getElementById("tabCards").onclick = () => switchTab("cards");
+    document.getElementById("tabMatches").onclick = () => switchTab("matches");
+    document.getElementById("goMatchesBtn").onclick = () => switchTab("matches");
+    document.getElementById("reviewBtn").onclick = () => {
+      cardIndex = 0;
+      renderCard();
+    };
+
+    function renderCard() {
+      const answeredCount = Object.keys(myVotes).length;
+      const pct = Math.round((answeredCount / CARDS.length) * 100);
+      document.getElementById("progressFill").style.width = `${pct}%`;
+      document.getElementById("progressText").textContent = `${answeredCount} / ${CARDS.length}`;
+
+      const cardStage = document.getElementById("cardStage");
+      const doneStage = document.getElementById("doneStage");
+      const c = CARDS[cardIndex];
+
+      if (!c) {
+        cardStage.classList.add("hidden");
+        doneStage.classList.remove("hidden");
+        return;
+      }
+
+      cardStage.classList.remove("hidden");
+      doneStage.classList.add("hidden");
+
+      const promptCard = document.getElementById("promptCard");
+      promptCard.style.animation = "none";
+      void promptCard.offsetWidth;
+      promptCard.style.animation = "";
+
+      document.getElementById("cardCategory").textContent = `${c.category} • ${cardIndex + 1} מתוך ${CARDS.length}`;
+      document.getElementById("cardTitle").textContent = c.title;
+      document.getElementById("cardDesc").textContent = c.desc;
+
+      const existing = myVotes[c.id];
+      const prevNote = document.getElementById("prevVoteNote");
+      if (existing) {
+        prevNote.textContent = `הבחירה הנוכחית שלך: ${VOTE_LABELS[existing]}`;
+        prevNote.classList.remove("hidden");
+      } else {
+        prevNote.classList.add("hidden");
+      }
+
+      document.querySelectorAll("[data-vote]").forEach((btn) => {
+        btn.classList.toggle("selected", btn.dataset.vote === existing);
+      });
+
+      document.getElementById("backBtn").disabled = cardIndex === 0;
+      document.getElementById("nextBtn").classList.toggle("hidden", !existing);
+    }
+
+    function renderMatches() {
+      const noticeEl = document.getElementById("rulesBlockedNotice");
+      const progressEl = document.getElementById("partnerProgress");
+      const listEl = document.getElementById("matchesList");
+      const badgeEl = document.getElementById("matchBadge");
+
+      noticeEl.classList.toggle("hidden", !partnerReadBlocked);
+
+      if (partnerReadBlocked) {
+        progressEl.textContent = "";
+        listEl.innerHTML = "";
+        badgeEl.classList.add("hidden");
+        return;
+      }
+
+      const partnerCount = Object.keys(partnerVotes).length;
+      progressEl.textContent = `השותף/ה ענה/תה על ${partnerCount} מתוך ${CARDS.length} קלפים`;
+
+      const strongMatches = [];
+      const softMatches = [];
+
+      for (const c of CARDS) {
+        const a = myVotes[c.id];
+        const b = partnerVotes[c.id];
+        if (!a || !b || a === "no" || b === "no") continue;
+        if (a === "yes" && b === "yes") strongMatches.push(c);
+        else softMatches.push(c);
+      }
+
+      const total = strongMatches.length + softMatches.length;
+      if (total > 0) {
+        badgeEl.textContent = String(total);
+        badgeEl.classList.remove("hidden");
+      } else {
+        badgeEl.classList.add("hidden");
+      }
+
+      listEl.innerHTML = "";
+
+      if (total === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "עוד אין התאמות כרגע. ברגע ששניכם תענו 'כן' או 'לדבר על זה' על אותו קלף, הוא יופיע כאן בזמן אמת.";
+        listEl.appendChild(empty);
+        return;
+      }
+
+      const appendGroup = (titleText, items, cssClass) => {
+        if (!items.length) return;
+        const heading = document.createElement("div");
+        heading.className = "match-group-title";
+        heading.textContent = titleText;
+        listEl.appendChild(heading);
+
+        for (const item of items) {
+          const box = document.createElement("div");
+          box.className = `match-item ${cssClass}`;
+          const h4 = document.createElement("h4");
+          h4.textContent = item.title;
+          const p = document.createElement("p");
+          p.textContent = item.desc;
+          box.append(h4, p);
+          listEl.appendChild(box);
+        }
+      };
+
+      appendGroup("🔥 התאמה מלאה (שניכם בחרתם כן)", strongMatches, "strong");
+      appendGroup("💬 פתוחים לשיחה (כן + לדבר על זה, או שניים לדבר על זה)", softMatches, "soft");
+    }
+
+    function enterGame(code, seatLabel) {
+      cleanupListeners();
+      roomId = code;
+      seat = seatLabel;
+      cardIndex = 0;
+      initialIndexSet = false;
+      myVotes = {};
+      partnerVotes = {};
+      partnerReadBlocked = false;
+
+      sessionStorage.setItem(SESSION_KEY, code);
+      document.getElementById("roomCodeView").textContent = roomId;
+      lobbyEl.classList.add("hidden");
+      gameEl.classList.remove("hidden");
+      switchTab("cards");
+
+      const myColName = seat === "A" ? "votesA" : "votesB";
+      const partnerColName = seat === "A" ? "votesB" : "votesA";
+
+      // 1. Live room status listener
+      unsubRoom = onSnapshot(doc(db, "rooms", roomId), (snap) => {
+        if (!snap.exists()) {
+          showToast("החדר נמחק לצמיתות");
+          resetToLobby("החדר נמחק.");
+          return;
+        }
+        const data = snap.data();
+        const isPartnerIn = Boolean(data.seatA_uid && data.seatB_uid);
+        const dot = document.getElementById("partnerDot");
+        const txt = document.getElementById("partnerStatusText");
+        dot.classList.toggle("online", isPartnerIn);
+        dot.classList.toggle("pulse", !isPartnerIn);
+        txt.textContent = isPartnerIn ? "שניכם מחוברים" : "ממתין לשותף/ה";
+      }, () => {
+        resetToLobby("החיבור לחדר נותק.");
+      });
+
+      // 2. My votes listener
+      unsubMyVotes = onSnapshot(collection(db, "rooms", roomId, myColName), (snap) => {
+        const next = {};
+        snap.forEach((d) => { next[d.id] = d.data().choice; });
+        myVotes = next;
+
+        if (!initialIndexSet) {
+          const firstUnanswered = CARDS.findIndex((c) => !myVotes[c.id]);
+          cardIndex = firstUnanswered === -1 ? CARDS.length : firstUnanswered;
+          initialIndexSet = true;
+        }
+        renderCard();
+        renderMatches();
+      });
+
+      // 3. Partner votes listener (used strictly to compute mutual matches)
+      unsubPartnerVotes = onSnapshot(
+        collection(db, "rooms", roomId, partnerColName),
+        (snap) => {
+          partnerReadBlocked = false;
+          const next = {};
+          snap.forEach((d) => { next[d.id] = d.data().choice; });
+          partnerVotes = next;
+          renderMatches();
+        },
+        (err) => {
+          if (err.code === "permission-denied") {
+            partnerReadBlocked = true;
+            renderMatches();
+          }
+        }
+      );
+    }
+
+    async function joinRoomByCode(rawCode, silentIfMissing = false) {
+      const code = rawCode.trim().toUpperCase();
+      if (code.length !== 6) {
+        if (!silentIfMissing) statusEl.textContent = "יש להזין קוד חדר בן 6 תווים.";
+        return false;
+      }
+
+      statusEl.textContent = "בודק חדר...";
+      const ref = doc(db, "rooms", code);
+
+      try {
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          if (!silentIfMissing) statusEl.textContent = "החדר לא נמצא. בדוק את הקוד.";
+          return false;
+        }
+        const data = snap.data();
+        if (data.seatA_uid === uid) {
+          enterGame(code, "A");
+          return true;
+        }
+        if (data.seatB_uid === uid) {
+          enterGame(code, "B");
+          return true;
+        }
+        if (data.seatB_uid) {
+          if (!silentIfMissing) statusEl.textContent = "החדר כבר תפוס (2 משתתפים).";
+          return false;
+        }
+
+        await updateDoc(ref, { seatB_uid: uid, status: "active" });
+        enterGame(code, "B");
+        return true;
+      } catch (err) {
+        if (!silentIfMissing) {
+          statusEl.textContent = err.code === "permission-denied"
+            ? "החדר לא נמצא או שכבר מלא."
+            : "שגיאה בהצטרפות לחדר. נסה שוב.";
+        }
+        return false;
+      }
+    }
+
+    // Button handlers
+    createBtn.onclick = async () => {
+      createBtn.disabled = true;
+      statusEl.textContent = "יוצר חדר מאובטח...";
+      try {
+        const code = genCode();
+        await setDoc(doc(db, "rooms", code), {
+          createdAt: serverTimestamp(),
+          seatA_uid: uid,
+          seatB_uid: null,
+          status: "waiting"
+        });
+        enterGame(code, "A");
+      } catch (err) {
+        statusEl.textContent = "שגיאה ביצירת חדר. ודא שחוקי Firebase והתחברות אנונימית מופעלים.";
+      } finally {
+        createBtn.disabled = false;
+      }
+    };
+
+    joinBtn.onclick = () => joinRoomByCode(codeInput.value);
+    codeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") joinRoomByCode(codeInput.value);
+    });
+
+    document.querySelectorAll("[data-vote]").forEach((btn) => {
+      btn.onclick = async () => {
+        const card = CARDS[cardIndex];
+        if (!card || !roomId || isSavingVote) return;
+        isSavingVote = true;
+        const subCol = seat === "A" ? "votesA" : "votesB";
+        try {
+          await setDoc(doc(db, "rooms", roomId, subCol, card.id), {
+            choice: btn.dataset.vote,
+            updatedAt: serverTimestamp()
+          });
+          cardIndex++;
+          renderCard();
+        } catch {
+          showToast("שגיאה בשמירת התשובה, נסה שוב");
+        } finally {
+          isSavingVote = false;
+        }
+      };
+    });
+
+    document.getElementById("backBtn").onclick = () => {
+      if (cardIndex > 0) {
+        cardIndex--;
+        renderCard();
+      }
+    };
+
+    document.getElementById("nextBtn").onclick = () => {
+      if (cardIndex < CARDS.length) {
+        cardIndex++;
+        renderCard();
+      }
+    };
+
+    document.getElementById("copyCodePill").onclick = async () => {
+      if (!roomId) return;
+      await navigator.clipboard?.writeText(roomId);
+      showToast(`הקוד ${roomId} הועתק!`);
+    };
+
+    document.getElementById("shareBtn").onclick = async () => {
+      if (!roomId) return;
+      const url = `${location.origin}${location.pathname}?room=${roomId}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "הזמנה לחדר זוגי", text: `קוד חדר: ${roomId}`, url });
+          return;
+        } catch { /* fallback to copy */ }
+      }
+      await navigator.clipboard?.writeText(url);
+      showToast("קישור ההזמנה הועתק ללוח!");
+    };
+
+    document.getElementById("leaveBtn").onclick = () => {
+      resetToLobby("יצאת מהחדר. אפשר לחזור אליו בכל רגע עם הקוד.");
+    };
+
+    document.getElementById("deleteRoomBtn").onclick = async () => {
+      if (!roomId) return;
+      if (!confirm("למחוק את החדר ואת ההתאמות לצמיתות עבור שניכם?")) return;
+      const targetRoom = roomId;
+      const myColName = seat === "A" ? "votesA" : "votesB";
+      cleanupListeners();
+      try {
+        const mySnap = await getDocs(collection(db, "rooms", targetRoom, myColName));
+        if (!mySnap.empty) {
+          const batch = writeBatch(db);
+          mySnap.forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+      } catch { /* ignore subcollection cleanup errors */ }
+
+      try {
+        await deleteDoc(doc(db, "rooms", targetRoom));
+        showToast("החדר נמחק לצמיתות");
+      } catch {
+        showToast("שגיאה במחיקת החדר");
+      }
+      resetToLobby("החדר נמחק.");
+    };
+
+    // Bootstrap
+    async function init() {
+      if (location.protocol === "file:") {
+        showEnvError("אי אפשר לפתוח את הקובץ בלחיצה כפולה מהמחשב (file://), כי Firebase דורש כתובת אינטרנט. העלה ל-GitHub Pages או הפעל שרת מקומי.");
+        statusEl.textContent = "ממתין להרצה דרך כתובת אינטרנט.";
+        return;
+      }
+
+      if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("YOUR_")) {
+        showEnvError("חסרים פרטי Firebase! פתח את הקובץ index.html והחלף את ה-firebaseConfig בפרטים שהעתקת מהגדרות הפרויקט.");
+        statusEl.textContent = "הקובץ עדיין לא מחובר ל-Firebase.";
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        await signInAnonymously(auth);
+        uid = auth.currentUser.uid;
+
+        createBtn.disabled = false;
+        joinBtn.disabled = false;
+        statusEl.textContent = "מחובר אנונימית ומוכן למשחק.";
+
+        // Check invite link ?room=XXXXXX
+        const params = new URLSearchParams(location.search);
+        const invitedCode = params.get("room")?.trim().toUpperCase();
+        if (invitedCode && invitedCode.length === 6) {
+          codeInput.value = invitedCode;
+          inviteBannerEl.textContent = `הוזמנת לחדר ${invitedCode} — לחץ על "הצטרף" כדי להיכנס.`;
+          inviteBannerEl.classList.remove("hidden");
+          return;
+        }
+
+        // Auto-reconnect on refresh
+        const savedRoom = sessionStorage.getItem(SESSION_KEY);
+        if (savedRoom) {
+          const ok = await joinRoomByCode(savedRoom, true);
+          if (!ok) sessionStorage.removeItem(SESSION_KEY);
+        }
+      } catch (err) {
+        showEnvError("שגיאה בהתחברות ל-Firebase. ודא ש-Anonymous Auth פעיל ושפרטי ה-firebaseConfig תקינים.");
+        statusEl.textContent = err.message;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
